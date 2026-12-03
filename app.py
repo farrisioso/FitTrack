@@ -42,6 +42,22 @@ page = st.sidebar.radio(
         "Workout Journal"
     ]
 )
+st.sidebar.divider()
+
+st.sidebar.subheader("Active Profile")
+st.sidebar.write(user_options[user_id])
+
+st.sidebar.divider()
+
+st.sidebar.caption("Database Architecture")
+st.sidebar.markdown("""
+- MySQL — Workout Records
+- MongoDB — Training Feedback
+""")
+
+st.sidebar.divider()
+st.sidebar.caption("FitTrack v1.0")
+st.sidebar.caption("CS4400 Database Systems")
 
 if page == "Dashboard":
     show_dashboard(user_id)
