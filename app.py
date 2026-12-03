@@ -3,6 +3,7 @@ from backend.sql_operations import get_users
 from views.dashboard import show_dashboard
 from views.log_workout import show_log_workout
 from views.history import show_history
+from views.analytics import show_analytics
 
 st.set_page_config(
     page_title="FitTrack",
@@ -49,6 +50,9 @@ elif page == "Log Workout":
 
 elif page == "Workout History":
     show_history(user_id)
+
+elif page == "Exercise Analytics":
+    show_analytics(user_id)
 
 else:
     st.title(page)
