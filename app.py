@@ -2,6 +2,7 @@ import streamlit as st
 from backend.sql_operations import get_users
 from views.dashboard import show_dashboard
 from views.log_workout import show_log_workout
+from views.history import show_history
 
 st.set_page_config(
     page_title="FitTrack",
@@ -45,6 +46,9 @@ if page == "Dashboard":
 
 elif page == "Log Workout":
     show_log_workout(user_id)
+
+elif page == "Workout History":
+    show_history(user_id)
 
 else:
     st.title(page)

@@ -175,3 +175,86 @@ def create_workout(user_id, workout_date, title, exercises):
     finally:
         cursor.close()
         conn.close()
+
+def get_workout_history(user_id):
+    query = """
+        SELECT
+            w.workout_id,
+            w.workout_date,
+            w.title,
+            COUNT(DISTINCT we.exercise_id) AS exercises,
+            COUNT(es.set_id) AS total_sets,
+            COALESCE(SUM(es.weight * es.reps), 0) AS total_volume
+        FROM Workouts w
+        LEFT JOIN WorkoutExercises we
+            ON w.workout_id = we.workout_id
+        LEFT JOIN ExerciseSets es
+            ON we.workout_exercise_id = es.workout_exercise_id
+        WHERE w.user_id = %s
+        GROUP BY w.workout_id, w.workout_date, w.title
+        ORDER BY w.workout_date DESC, w.workout_id DESC
+    """
+
+    return execute_query(query, (user_id,))
+
+def get_workout_details(user_id, workout_id):
+    query = """
+        SELECT
+            es.set_id,
+            e.name AS exercise_name,
+            es.set_number,
+            es.weight,
+            es.reps
+        FROM Workouts w
+        JOIN WorkoutExercises we
+            ON w.workout_id = we.workout_id
+        JOIN Exercises e
+            ON we.exercise_id = e.exercise_id
+        JOIN ExerciseSets es
+            ON we.workout_exercise_id = es.workout_exercise_id
+        WHERE w.user_id = %s
+            AND w.workout_id = %s
+        ORDER BY we.workout_exercise_id, es.set_number
+    """
+
+    return execute_query(query, (user_id, workout_id))
+
+
+def update_exercise_set(user_id, set_id, weight, reps):
+    if weight < 0 or weight > 9999.99:
+        raise ValueError("Invalid weight.")
+
+    if reps <= 0:
+        raise ValueError("Repetitions must be positive.")
+
+    conn = get_mysql_connection()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            """
+            UPDATE ExerciseSets es
+            JOIN WorkoutExercises we
+                ON es.workout_exercise_id = we.workout_exercise_id
+            JOIN Workouts w
+                ON we.workout_id = w.workout_id
+            SET es.weight = %s,
+                es.reps = %s
+            WHERE es.set_id = %s
+                AND w.user_id = %s
+            """,
+            (weight, reps, set_id, user_id)
+        )
+
+        updated_rows = cursor.rowcount
+        conn.commit()
+
+        return updated_rows
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        conn.close()
