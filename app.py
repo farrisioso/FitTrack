@@ -1,4 +1,7 @@
 import streamlit as st
+from backend.sql_operations import get_users
+from views.dashboard import show_dashboard
+from views.log_workout import show_log_workout
 
 st.set_page_config(
     page_title="FitTrack",
@@ -6,7 +9,43 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("FitTrack")
-st.subheader("Gym & Workout Analytics")
+st.sidebar.title("💪 FitTrack")
+st.sidebar.caption("Gym & Workout Analytics")
 
-st.write("Track your workouts and monitor your progress.")
+users = get_users()
+
+if not users:
+    st.error("No users found in the database.")
+    st.stop()
+
+user_options = {
+    user["user_id"]: user["name"]
+    for user in users
+}
+
+user_id = st.sidebar.selectbox(
+    "Select User",
+    options=list(user_options.keys()),
+    format_func=lambda uid: user_options[uid]
+)
+
+page = st.sidebar.radio(
+    "Navigation",
+    [
+        "Dashboard",
+        "Log Workout",
+        "Workout History",
+        "Exercise Analytics",
+        "Workout Journal"
+    ]
+)
+
+if page == "Dashboard":
+    show_dashboard(user_id)
+
+elif page == "Log Workout":
+    show_log_workout(user_id)
+
+else:
+    st.title(page)
+    st.info("This page is under development.")
