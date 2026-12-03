@@ -4,6 +4,7 @@ from views.dashboard import show_dashboard
 from views.log_workout import show_log_workout
 from views.history import show_history
 from views.analytics import show_analytics
+from views.journal import show_journal
 
 st.set_page_config(
     page_title="FitTrack",
@@ -54,6 +55,5 @@ elif page == "Workout History":
 elif page == "Exercise Analytics":
     show_analytics(user_id)
 
-else:
-    st.title(page)
-    st.info("This page is under development.")
+elif page == "Workout Journal":
+    show_journal(user_id)
