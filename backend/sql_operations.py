@@ -81,3 +81,97 @@ def get_muscle_group_volume(user_id):
     """
 
     return execute_query(query, (user_id,))
+
+def get_dashboard_stats(user_id):
+    query = """
+        SELECT
+            COUNT(DISTINCT w.workout_id) AS total_workouts,
+            COUNT(es.set_id) AS total_sets,
+            COALESCE(SUM(es.weight * es.reps), 0) AS total_volume,
+            COUNT(DISTINCT we.exercise_id) AS total_exercises
+        FROM Workouts w
+        LEFT JOIN WorkoutExercises we
+            ON w.workout_id = we.workout_id
+        LEFT JOIN ExerciseSets es
+            ON we.workout_exercise_id = es.workout_exercise_id
+        WHERE w.user_id = %s
+    """
+
+    return execute_query(query, (user_id,))[0]
+
+def create_workout(user_id, workout_date, title, exercises):
+    if not title.strip():
+        raise ValueError("Workout title is required.")
+
+    if not exercises:
+        raise ValueError("At least one exercise is required.")
+
+    for exercise in exercises:
+        if not exercise["sets"]:
+            raise ValueError("Each exercise must have at least one set.")
+        for exercise_set in exercise["sets"]:
+            if exercise_set["weight"] < 0:
+                raise ValueError("Weight cannot be negative.")
+
+            if exercise_set["reps"] <= 0:
+                raise ValueError("Repetitions must be positive.")
+    conn = get_mysql_connection()
+    cursor = conn.cursor()
+
+    try:
+        cursor.execute(
+            """
+            INSERT INTO Workouts
+                (user_id, workout_date, title)
+            VALUES (%s, %s, %s)
+            """,
+            (user_id, workout_date, title)
+        )
+
+        workout_id = cursor.lastrowid
+
+        for exercise in exercises:
+            exercise_id = exercise["exercise_id"]
+
+            cursor.execute(
+                """
+                INSERT INTO WorkoutExercises
+                    (workout_id, exercise_id)
+                VALUES (%s, %s)
+                """,
+                (workout_id, exercise_id)
+            )
+
+            workout_exercise_id = cursor.lastrowid
+
+            for set_number, exercise_set in enumerate(
+                exercise["sets"], start=1
+            ):
+                weight = exercise_set["weight"]
+                reps = exercise_set["reps"]
+
+                cursor.execute(
+                    """
+                    INSERT INTO ExerciseSets
+                        (workout_exercise_id,
+                         set_number, reps, weight)
+                    VALUES (%s, %s, %s, %s)
+                    """,
+                    (
+                        workout_exercise_id,
+                        set_number,
+                        reps,
+                        weight
+                    )
+                )
+
+        conn.commit()
+        return workout_id
+
+    except Exception:
+        conn.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        conn.close()
