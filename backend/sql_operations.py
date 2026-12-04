@@ -258,3 +258,77 @@ def update_exercise_set(user_id, set_id, weight, reps):
     finally:
         cursor.close()
         conn.close()
+
+def get_exercise_workouts(user_id, exercise_id):
+    query = """
+        SELECT
+            w.workout_id,
+            w.workout_date,
+            w.title,
+            we.workout_exercise_id,
+            we.exercise_id
+        FROM Workouts w
+        JOIN WorkoutExercises we
+            ON w.workout_id = we.workout_id
+        WHERE w.user_id = %s
+            AND we.exercise_id = %s
+        ORDER BY w.workout_date DESC, w.workout_id DESC
+    """
+
+    return execute_query(
+        query,
+        (user_id, exercise_id)
+    )
+
+def save_exercise_feedback(
+    user_id,
+    workout_id,
+    workout_exercise_id,
+    exercise_id,
+    workout_date,
+    difficulty,
+    form,
+    notes,
+    equipment_adjustments=None
+):
+    if not 1 <= difficulty <= 10:
+        raise ValueError("Difficulty must be between 1 and 10.")
+
+    db = get_mongo_database()
+
+    try:
+        document = {
+            "user_id": user_id,
+            "workout_id": workout_id,
+            "workout_exercise_id": workout_exercise_id,
+            "exercise_id": exercise_id,
+            "date": datetime.combine(workout_date, time.min),
+            "difficulty": difficulty,
+            "feedback": {
+                "form": form,
+                "notes": notes
+            }
+        }
+
+        update = {"$set": document}
+
+        if equipment_adjustments:
+            document["equipment_adjustments"] = equipment_adjustments
+        else:
+            update["$unset"] = {
+                "equipment_adjustments": ""
+            }
+
+        result = db.exercise_feedback.update_one(
+            {
+                "workout_exercise_id": workout_exercise_id,
+                "user_id": user_id
+            },
+            update,
+            upsert=True
+        )
+
+        return result
+
+    finally:
+        db.client.close()

@@ -30,7 +30,13 @@ def create_indexes():
         )
 
         print("Index created:", feedback_index)
+        unique_feedback_index = db.exercise_feedback.create_index(
+            [("workout_exercise_id", 1)],
+            unique=True,
+            name="idx_unique_workout_exercise"
+        )
 
+        print("Index created:", unique_feedback_index)
     finally:
         db.client.close()
 

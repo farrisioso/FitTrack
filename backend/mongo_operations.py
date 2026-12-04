@@ -79,3 +79,56 @@ def save_workout_journal(
 
     finally:
         db.client.close()
+        
+def save_exercise_feedback(
+    user_id,
+    workout_id,
+    workout_exercise_id,
+    exercise_id,
+    workout_date,
+    difficulty,
+    form,
+    notes,
+    equipment_adjustments=None
+):
+    if not 1 <= difficulty <= 10:
+        raise ValueError("Difficulty must be between 1 and 10.")
+
+    db = get_mongo_database()
+
+    try:
+        document = {
+            "user_id": user_id,
+            "workout_id": workout_id,
+            "workout_exercise_id": workout_exercise_id,
+            "exercise_id": exercise_id,
+            "date": datetime.combine(workout_date, time.min),
+            "difficulty": difficulty,
+            "feedback": {
+                "form": form,
+                "notes": notes
+            }
+        }
+
+        update = {"$set": document}
+
+        if equipment_adjustments:
+            document["equipment_adjustments"] = equipment_adjustments
+        else:
+            update["$unset"] = {
+                "equipment_adjustments": ""
+            }
+
+        result = db.exercise_feedback.update_one(
+            {
+                "workout_exercise_id": workout_exercise_id,
+                "user_id": user_id
+            },
+            update,
+            upsert=True
+        )
+
+        return result
+
+    finally:
+        db.client.close()
